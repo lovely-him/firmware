@@ -1,5 +1,5 @@
 // =============================================================================
-// config/config.h — Software Configuration Aggregator
+// config/config.h - Software Configuration Aggregator
 // =============================================================================
 // Included from variant.h.  All software-level settings, module feature
 // exclusions, calibration constants, and UI setup live in individual files

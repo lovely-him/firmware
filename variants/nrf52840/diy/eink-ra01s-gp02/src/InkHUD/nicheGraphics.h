@@ -1,5 +1,5 @@
 // =============================================================================
-// config/nicheGraphics.h — InkHUD E-Ink UI Setup
+// config/nicheGraphics.h - InkHUD E-Ink UI Setup
 // =============================================================================
 // Applet-based e-ink UI framework.  Configured here per board.
 //
@@ -87,13 +87,13 @@ void setupNicheGraphics()
     using namespace NicheGraphics;
 
     // -------------------------------------------------------------------------
-    // Panel power — PIN_EINK_POWER (P1.10, active-LOW: LOW = ON)
+    // Panel power - PIN_EINK_POWER (P1.10, active-LOW: LOW = ON)
     // -------------------------------------------------------------------------
     pinMode(PIN_EINK_POWER, OUTPUT);
     digitalWrite(PIN_EINK_POWER, EINK_POWER_ACTIVE);
 
     // -------------------------------------------------------------------------
-    // SPI1 — dedicated E-Ink bus (SCLK=P0.31, MOSI=P0.29, CS=P0.30)
+    // SPI1 - dedicated E-Ink bus (SCLK=P0.31, MOSI=P0.29, CS=P0.30)
     // -------------------------------------------------------------------------
     SPI1.begin();
 

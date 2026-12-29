@@ -1,5 +1,5 @@
 // =============================================================================
-// config/btn.h — Button Role → Meshtastic Name Mapping
+// config/btn.h - Button Role → Meshtastic Name Mapping
 // =============================================================================
 // Maps hardware button pins (PIN_BTN_F1..F6) to the names expected by
 // SixKeyNavInput and the Meshtastic InputBroker framework.

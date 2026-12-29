@@ -1,5 +1,5 @@
 // =============================================================================
-// config/led.h — LED Role → Meshtastic Name Mapping
+// config/led.h - LED Role → Meshtastic Name Mapping
 // =============================================================================
 // Maps physical LED pins (defined in variant.h) to Meshtastic framework
 // LED roles.  Keeps hardware pin names stable; only this mapping changes

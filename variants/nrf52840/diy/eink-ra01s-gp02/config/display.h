@@ -1,5 +1,5 @@
 // =============================================================================
-// config/display.h — E-Ink Display Configuration
+// config/display.h - E-Ink Display Configuration
 // =============================================================================
 // Panel model selection, orientation, and dynamic refresh tuning.
 //
@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 // Panel model
 // GxEPD2_213_B74: driver specifically for GDEM0213B74 (SSD1680).
-// Uses the OTP built-in LUT for partial updates — correct for this panel.
+// Uses the OTP built-in LUT for partial updates - correct for this panel.
 // Physical: WIDTH=128 gate lines, HEIGHT=250 source lines.
 // After setRotation(3): display coordinate width=250, height=128.
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 // =============================================================================
-// config/gps.h — GNSS Driver Configuration
+// config/gps.h - GNSS Driver Configuration
 // =============================================================================
 // Maps variant.h PIN_GNSS_* names to the PIN_GPS_* names expected by the
 // Meshtastic GPS framework (GPS.cpp / GPS.h).
@@ -27,7 +27,7 @@
 #define GPS_STANDBY_ACTIVE GNSS_STBY_ACTIVE
 
 // ---------------------------------------------------------------------------
-// Baud rate — GP-02 default is 9600 bps (matches Meshtastic framework default)
+// Baud rate - GP-02 default is 9600 bps (matches Meshtastic framework default)
 // Only define GPS_BAUDRATE if a non-default rate is needed.
 // ---------------------------------------------------------------------------
 // #define GPS_BAUDRATE  9600

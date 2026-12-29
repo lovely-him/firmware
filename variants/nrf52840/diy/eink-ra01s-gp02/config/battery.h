@@ -1,5 +1,5 @@
 // =============================================================================
-// config/battery.h — Battery ADC Calibration & OCV Curve
+// config/battery.h - Battery ADC Calibration & OCV Curve
 // =============================================================================
 // Hardware:
 //   ADC input   : P0.04 (AIN2) → Arduino pin 4
@@ -40,7 +40,7 @@ static const uint8_t A0 = BATTERY_PIN;
 #define AREF_VOLTAGE 3.6
 
 // ---------------------------------------------------------------------------
-// OCV (Open-Circuit Voltage) discharge curve — standard single-cell LiPo
+// OCV (Open-Circuit Voltage) discharge curve - standard single-cell LiPo
 // Values in mV, ordered 100 % → 0 % SOC (11 equally-spaced points).
 // ---------------------------------------------------------------------------
 #define NUM_OCV_POINTS 11

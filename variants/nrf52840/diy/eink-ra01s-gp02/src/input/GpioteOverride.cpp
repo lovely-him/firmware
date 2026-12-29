@@ -1,4 +1,4 @@
-// GpioteOverride.cpp — GPIOTE interrupt handler for eink-ra01s-gp02.
+// GpioteOverride.cpp - GPIOTE interrupt handler for eink-ra01s-gp02.
 //
 // Replaces WInterrupts.c from libFrameworkArduino.a by providing the same
 // three public symbols it exports:
@@ -17,8 +17,8 @@
 //   Compare: ~17 µA for the first dedicated GPIOTE IN channel.
 //
 // Usage by SixKeyNavInput:
-//   registerGpiotePortPin(physPin)    — configure a pin for SENSE + PORT event
-//   enableGpiotePortCallback(cb)      — start PORT event interrupts
+//   registerGpiotePortPin(physPin)    - configure a pin for SENSE + PORT event
+//   enableGpiotePortCallback(cb)      - start PORT event interrupts
 
 #ifdef EINK_RA01S_GP02
 
@@ -99,7 +99,7 @@ void enableGpiotePortCallback(voidFuncPtr cb)
 }
 
 // ─── attachInterrupt / detachInterrupt ────────────────────────────────────────
-// Exact behavioural equivalent of WInterrupts.c — dedicated GPIOTE IN channels.
+// Exact behavioural equivalent of WInterrupts.c - dedicated GPIOTE IN channels.
 
 int attachInterrupt(uint32_t pin, voidFuncPtr callback, uint32_t mode)
 {

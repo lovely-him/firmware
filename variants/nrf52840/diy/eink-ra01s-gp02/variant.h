@@ -1,5 +1,5 @@
 // =============================================================================
-// eink-ra01s-gp02  nRF52840 Board — Hardware Pin Definitions
+// eink-ra01s-gp02  nRF52840 Board - Hardware Pin Definitions
 // =============================================================================
 // Hardware:
 //   MCU     : nRF52840 QFN48 (Normal Voltage mode: VDD=VDDH=3.3V, LDO only)
@@ -15,7 +15,7 @@
 //
 // This file contains ONLY hardware pin definitions and required framework
 // macros.  Software configuration (module settings, feature exclusions,
-// calibration constants, UI setup) lives in config/*.h — see config/config.h.
+// calibration constants, UI setup) lives in config/*.h - see config/config.h.
 // =============================================================================
 
 #ifndef _VARIANT_EINK_RA01S_GP02_NRF52840_
@@ -27,7 +27,7 @@
 #define VARIANT_MCK (64000000ul)
 
 // ---------------------------------------------------------------------------
-// Low-frequency clock source — board has 32.768 kHz external crystal
+// Low-frequency clock source - board has 32.768 kHz external crystal
 // ---------------------------------------------------------------------------
 #define USE_LFXO
 
@@ -41,7 +41,7 @@ extern "C" {
 #endif
 
 // ---------------------------------------------------------------------------
-// Pin count — nRF52840 has P0 (0–31) + P1 (32–47)
+// Pin count - nRF52840 has P0 (0-31) + P1 (32-47)
 // ---------------------------------------------------------------------------
 #define PINS_COUNT (48)
 #define NUM_DIGITAL_PINS (48)
@@ -76,7 +76,7 @@ extern "C" {
 #define PIN_BTN_F6 (0 + 11)  // P0.11
 
 // ===========================================================================
-// LoRa — Ai-Thinker RA-01S (SX1262)
+// LoRa - Ai-Thinker RA-01S (SX1262)
 // SPI bus: SPI0 (SPIM0 / default SPI)
 // ===========================================================================
 #define PIN_LORA_PWR (0 + 13)  // P0.13  LDO enable (active-high)
@@ -89,7 +89,7 @@ extern "C" {
 #define PIN_LORA_DIO1 (0 + 20) // P0.20  TX/RX done IRQ (active-high)
 
 // ---------------------------------------------------------------------------
-// Adafruit core SPI0 (default SPI) — LoRa
+// Adafruit core SPI0 (default SPI) - LoRa
 // ---------------------------------------------------------------------------
 #define PIN_SPI_MISO PIN_LORA_MISO
 #define PIN_SPI_MOSI PIN_LORA_MOSI
@@ -101,7 +101,7 @@ static const uint8_t MISO = PIN_LORA_MISO;
 static const uint8_t SCK = PIN_LORA_SCK;
 
 // ===========================================================================
-// GPS — Ai-Thinker GP-02 (L76K compatible, NMEA 9600 bps)
+// GPS - Ai-Thinker GP-02 (L76K compatible, NMEA 9600 bps)
 // UART: Serial1 (UART1, P1.08/P1.09)
 // ===========================================================================
 #define PIN_GNSS_TX (32 + 8)     // P1.08  nRF UART TX → GP-02 RX
@@ -116,18 +116,18 @@ static const uint8_t SCK = PIN_LORA_SCK;
 #define GNSS_STBY_ACTIVE (LOW)
 
 // ---------------------------------------------------------------------------
-// Adafruit core Serial1 (UART1) — GPS
+// Adafruit core Serial1 (UART1) - GPS
 // ---------------------------------------------------------------------------
 #define PIN_SERIAL1_RX PIN_GNSS_RX
 #define PIN_SERIAL1_TX PIN_GNSS_TX
 
 // ===========================================================================
-// E-Ink — GDEM0213B74 (SSD1680, 2.13", 250×122)
+// E-Ink - GDEM0213B74 (SSD1680, 2.13", 250×122)
 // SPI bus: SPI1 (SPIM2, dedicated write-only)
 //
 // PIN_EINK_POWER controls the panel power LDO.  EINK_POWER_ACTIVE defines
 // the active level (LOW = panel ON, HIGH = panel OFF for PCB v2).
-// Note: PIN_EINK_EN is deliberately NOT defined — this board uses the
+// Note: PIN_EINK_EN is deliberately NOT defined - this board uses the
 // PIN_EINK_POWER / EINK_POWER_ACTIVE pair instead.
 // ===========================================================================
 #define PIN_EINK_POWER (32 + 10) // P1.10  panel LDO enable
@@ -141,14 +141,14 @@ static const uint8_t SCK = PIN_LORA_SCK;
 #define EINK_POWER_ACTIVE (LOW) // LOW = panel power ON
 
 // ---------------------------------------------------------------------------
-// Adafruit core SPI1 — E-Ink (write-only, MISO unused)
+// Adafruit core SPI1 - E-Ink (write-only, MISO unused)
 // ---------------------------------------------------------------------------
 #define PIN_SPI1_MISO (-1)
 #define PIN_SPI1_MOSI PIN_EINK_MOSI
 #define PIN_SPI1_SCK PIN_EINK_SCLK
 
 // ===========================================================================
-// External Flash — PY25Q32 (planned)
+// External Flash - PY25Q32 (planned)
 // SPI: dedicated instance, shares no pins with SPI0/SPI1
 // ===========================================================================
 #define PIN_EXT_FLASH_SCK (32 + 14)  // P1.14
@@ -159,7 +159,7 @@ static const uint8_t SCK = PIN_LORA_SCK;
 #define PIN_EXT_FLASH_HOLD (0 + 5)   // P0.5   hold
 
 // ===========================================================================
-// I2C bus — PCF8563 RTC (and future sensors)
+// I2C bus - PCF8563 RTC (and future sensors)
 // P0.26 = SDA, P0.27 = SCL, external pull-ups on PCB
 // ===========================================================================
 #define WIRE_INTERFACES_COUNT 1
@@ -168,25 +168,25 @@ static const uint8_t SCK = PIN_LORA_SCK;
 
 // ===========================================================================
 // SPI bus count
-//   0 = SPI0  (SPIM0) — LoRa
-//   1 = SPI1  (SPIM2) — E-Ink
+//   0 = SPI0  (SPIM0) - LoRa
+//   1 = SPI1  (SPIM2) - E-Ink
 // ===========================================================================
 #define SPI_INTERFACES_COUNT 2
 
 // ===========================================================================
-// Battery ADC  — P0.04 (AIN2), 50:50 divider (×2)
-// Power control — P0.15, active-high (HIGH = divider enabled)
+// Battery ADC  - P0.04 (AIN2), 50:50 divider (×2)
+// Power control - P0.15, active-high (HIGH = divider enabled)
 // ===========================================================================
 #define PIN_BATTERY_ADC (0 + 4)  // P0.04 = AIN2
 #define PIN_BATTERY_PWR (0 + 15) // P0.15  divider enable (active-high)
 
 // ===========================================================================
-// External UART listen (RX-only) — P1.00 @ 1200 bps
+// External UART listen (RX-only) - P1.00 @ 1200 bps
 // ===========================================================================
 #define PIN_EXT_UART_RX (32 + 0) // P1.00
 
 // ===========================================================================
-// Serial port override — nRF52840 uses Serial (USB-CDC) for logging
+// Serial port override - nRF52840 uses Serial (USB-CDC) for logging
 // ===========================================================================
 #define SERIAL_PRINT_PORT 0
 

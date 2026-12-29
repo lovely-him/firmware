@@ -1,5 +1,5 @@
 // =============================================================================
-// config/features.h — Module Feature Exclusions
+// config/features.h - Module Feature Exclusions
 // =============================================================================
 // Controls which Meshtastic modules are compiled out (1 = exclude).
 // Checked by configuration.h before any module is compiled.

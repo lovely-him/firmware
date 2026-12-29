@@ -1,5 +1,5 @@
 // =============================================================================
-// config/rtc.h — RTC Configuration (PCF8563)
+// config/rtc.h - RTC Configuration (PCF8563)
 // =============================================================================
 // PCF8563 on I2C bus (P0.26 SDA / P0.27 SCL, address 0x51).
 // No INT pin connected; no alarm functionality used.
