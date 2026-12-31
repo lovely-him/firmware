@@ -8,6 +8,9 @@
 #include "EInkDisplay2.h"
 #include "GxEPD2_BW.h"
 #include "concurrency/NotifiedWorkerThread.h"
+#if defined(NODARA)
+#include "concurrency/Lock.h"
+#endif
 
 /*
     Derives from the EInkDisplay adapter class.
@@ -43,6 +46,45 @@ class EInkDynamicDisplay : public EInkDisplay, protected concurrency::NotifiedWo
     void display() override;
     bool forceDisplay(uint32_t msecLimit) override; // Shadows base class. Parameter and return val unused.
 
+#if defined(NODARA)
+    // Continuous 30fps fast-refresh engine: UI publishes frames via display()/forceDisplay();
+    // a free-running 33ms tick advances the SSD16xx waveform one step per tick.
+    void joinAsyncRefresh(); // Stop the ticker and force FullOtp for the sleep/screensaver frame
+
+  protected:
+    enum notificationTypes : uint8_t {
+        NONE = 0,
+        DUE_NODARA_TICK = 1,
+    };
+
+    void onNotify(uint32_t notification) override;
+    void endUpdate() override {}
+
+  private:
+    static constexpr uint16_t kNodaraSnapshotStride = (EINK_HEIGHT + 7) / 8;
+    static constexpr size_t kNodaraSnapshotBytes = (size_t)kNodaraSnapshotStride * EINK_WIDTH;
+    static constexpr uint32_t kNodaraTickMs = 33;
+
+    void nodaraCommitFrame(); // UI thread: snapshot the OLED buffer
+    void nodaraStartTicker();
+    void nodaraTick();          // Worker thread: 33ms display step
+    void nodaraApplySnapshot(); // driver lock held
+    void nodaraRecoverFault();  // driver lock held
+    void nodaraFinishSleepFrame();
+
+    frameFlagTypes frameFlags = BACKGROUND; // Screen still sets flags; ignored by this path
+    uint8_t nodaraSnapshot[kNodaraSnapshotBytes];
+    bool nodaraFrameReady = false;
+    bool nodaraCanvasValid = false;
+    bool nodaraForceFull = true; // first frame, fault recovery, or wake
+    bool nodaraFullPending = false;
+    bool nodaraTickerStarted = false;
+    bool nodaraSleepPrep = false;
+    bool nodaraSleeping = false;
+    bool nodaraFaultLogged = false;
+    concurrency::Lock nodaraFrameLock;
+    concurrency::Lock nodaraDriverLock;
+#else
   protected:
     enum refreshTypes : uint8_t { // Which refresh operation will be used
         UNSPECIFIED,
@@ -142,6 +184,7 @@ class EInkDynamicDisplay : public EInkDisplay, protected concurrency::NotifiedWo
   protected:
     void pollAsyncRefresh() {} // Dummy method. In theory, not reachable
 #endif
+#endif // NODARA
 };
 
 // Hide the ugly casts used in Screen.cpp

@@ -381,12 +381,10 @@ static const uint8_t A0 = PIN_BATTERY_ADC;
 #define EINK_ROTATION 3
 
 // ---------------------------------------------------------------------------
-// Dynamic refresh control
+// E-Ink refresh mode: NODARA uses the continuous 30fps fast-refresh model
+// (EInkDynamicDisplay NODARA path). The legacy EInkDynamicDisplay rate limits,
+// identical-frame skipping and ghosting heuristics are not used on this board.
 // ---------------------------------------------------------------------------
-#define EINK_LIMIT_FASTREFRESH (20)
-#define EINK_LIMIT_GHOSTING_PX (EINK_WIDTH * EINK_HEIGHT / 2)
-#define EINK_BACKGROUND_USES_FAST
-#define EINK_HASQUIRK_GHOSTING
 
 // ---------------------------------------------------------------------------
 // ADC input pin (must match PIN_BATTERY_ADC in variant.h)

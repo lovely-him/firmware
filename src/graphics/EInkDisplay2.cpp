@@ -57,6 +57,11 @@ EInkDisplay::EInkDisplay(uint8_t address, int sda, int scl, OLEDDISPLAY_GEOMETRY
  */
 bool EInkDisplay::forceDisplay(uint32_t msecLimit)
 {
+#if defined(NODARA)
+    // NODARA uses EInkDynamicDisplay's continuous refresh engine; the direct driver has no drawPixel().
+    (void)msecLimit;
+    return false;
+#else
     // No need to grab this lock because we are on our own SPI bus
     // concurrency::LockGuard g(spiLock);
 
@@ -101,6 +106,7 @@ bool EInkDisplay::forceDisplay(uint32_t msecLimit)
     endUpdate();
 
     return true;
+#endif
 }
 
 // End the update process - virtual method, overridden in derived class
@@ -312,14 +318,15 @@ bool EInkDisplay::connect()
         digitalWrite(PIN_EINK_POWER, EINK_POWER_ACTIVE);
         delay(50);
         SPI1.begin();
-        // GxEPD2_BW stores a copy of the driver, so pass a temporary instead of leaking a heap object
-        adafruitDisplay = new GxEPD2_BW<EINK_DISPLAY_MODEL, EINK_DISPLAY_MODEL::HEIGHT>(
-            EINK_DISPLAY_MODEL(PIN_EINK_CS, PIN_EINK_DC, PIN_EINK_RES, PIN_EINK_BUSY, SPI1));
+        // Direct fork driver: 1bpp canvas + explicit refreshStep()/drain() API
+        adafruitDisplay = new EINK_DISPLAY_MODEL(PIN_EINK_CS, PIN_EINK_DC, PIN_EINK_RES, PIN_EINK_BUSY, SPI1);
         // serial_diag_bitrate=0 avoids re-initing Serial
         adafruitDisplay->init(0, true, 10, false);
-        adafruitDisplay->setRotation(EINK_ROTATION);
-        // Full window until EInkDynamicDisplay::checkInitialized() clears the panel.
-        adafruitDisplay->setFullWindow();
+        if (!adafruitDisplay->isReady())
+            LOG_ERROR("E-Ink init failed");
+        else if (adafruitDisplay->canvasWidth() != EINK_HEIGHT || adafruitDisplay->canvasHeight() != EINK_WIDTH)
+            LOG_ERROR("E-Ink canvas %ux%u unexpected", (unsigned)adafruitDisplay->canvasWidth(),
+                      (unsigned)adafruitDisplay->canvasHeight());
     }
 #endif
 

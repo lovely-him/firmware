@@ -3,6 +3,11 @@
 
 #if defined(USE_EINK) && defined(USE_EINK_DYNAMICDISPLAY)
 #include "EInkDynamicDisplay.h"
+#if defined(NODARA)
+#include "NodeDB.h"
+#include "UptimeClock.h"
+#include "concurrency/LockGuard.h"
+#endif
 
 // Constructor
 EInkDynamicDisplay::EInkDynamicDisplay(uint8_t address, int sda, int scl, OLEDDISPLAY_GEOMETRY geometry, HW_I2C i2cBus)
@@ -22,6 +27,227 @@ EInkDynamicDisplay::~EInkDynamicDisplay()
     dirtyPixels = nullptr;
 #endif
 }
+
+#if defined(NODARA)
+
+// Continuous 30fps fast-refresh engine.
+// UI thread: display()/forceDisplay() snapshot the OLED buffer into a 1bpp
+// physical frame. Worker thread: a free-running 33ms tick consumes the
+// snapshot and advances refreshStep(Partial) once per tick. FullOtp is used
+// only for the first frame, fault recovery, wake and the sleep boundary.
+
+void EInkDynamicDisplay::display()
+{
+    nodaraCommitFrame();
+}
+
+bool EInkDynamicDisplay::forceDisplay(uint32_t msecLimit)
+{
+    (void)msecLimit;
+    nodaraCommitFrame();
+    return true;
+}
+
+void EInkDynamicDisplay::addFrameFlag(frameFlagTypes flag)
+{
+    frameFlags = (frameFlagTypes)(frameFlags | flag);
+}
+
+void EInkDynamicDisplay::joinAsyncRefresh()
+{
+    // Screen calls this before rendering the screensaver/deep-sleep frame.
+    nodaraSleepPrep = true;
+    nodaraTickerStarted = false;
+
+    concurrency::LockGuard guard(&nodaraDriverLock);
+    if (adafruitDisplay)
+        (void)adafruitDisplay->powerOff(); // waits for a pending activation, panel off
+    nodaraFullPending = false;
+    nodaraForceFull = true;
+    nodaraCanvasValid = false;
+    {
+        concurrency::LockGuard frameGuard(&nodaraFrameLock);
+        nodaraFrameReady = false;
+    }
+}
+
+void EInkDynamicDisplay::onNotify(uint32_t notification)
+{
+    if (notification == DUE_NODARA_TICK)
+        nodaraTick();
+}
+
+void EInkDynamicDisplay::nodaraStartTicker()
+{
+    if (nodaraTickerStarted)
+        return;
+    nodaraTickerStarted = true;
+    notifyLater(1, DUE_NODARA_TICK, true);
+}
+
+void EInkDynamicDisplay::nodaraCommitFrame()
+{
+    if (!adafruitDisplay)
+        return;
+
+    const uint16_t logicalW = displayWidth;  // 250
+    const uint16_t logicalH = displayHeight; // 122
+    if (logicalW != EINK_WIDTH || logicalH != EINK_HEIGHT)
+        return;
+
+    // OLED buffer: buffer[x + (y/8)*displayWidth], bit (y&7) set = black.
+    // Physical panel: 122x250, row stride 16 B, MSB first, 1 = white.
+    // Old rotation 3 mapping: (px,py) = (ly, physH-1-lx); flip_screen swaps logical coords.
+    const bool flipped = config.display.flip_screen;
+    {
+        concurrency::LockGuard guard(&nodaraFrameLock);
+        const uint16_t physW = EINK_HEIGHT;
+        const uint16_t physH = EINK_WIDTH;
+        for (uint16_t py = 0; py < physH; py++) {
+            uint8_t *row = nodaraSnapshot + (size_t)py * kNodaraSnapshotStride;
+            for (uint16_t i = 0; i < kNodaraSnapshotStride; i++)
+                row[i] = 0;
+            const uint16_t lx = (uint16_t)(physH - 1 - py);
+            const uint16_t bx = flipped ? (uint16_t)(logicalW - 1 - lx) : lx;
+            for (uint16_t px = 0; px < physW; px++) {
+                const uint16_t by = flipped ? (uint16_t)(logicalH - 1 - px) : px;
+                const bool black = (buffer[bx + (by >> 3) * logicalW] >> (by & 7)) & 1;
+                if (!black)
+                    row[px >> 3] |= (uint8_t)(0x80u >> (px & 7));
+            }
+        }
+        nodaraFrameReady = true;
+    }
+
+    if (nodaraSleeping) {
+        // Wake: resume the ticker; first refresh after wake is FullOtp.
+        nodaraSleeping = false;
+        nodaraSleepPrep = false;
+        nodaraForceFull = true;
+        nodaraCanvasValid = false;
+        nodaraStartTicker();
+        return;
+    }
+
+    if (nodaraSleepPrep) {
+        nodaraFinishSleepFrame();
+        return;
+    }
+
+    nodaraStartTicker();
+}
+
+void EInkDynamicDisplay::nodaraApplySnapshot()
+{
+    if (!adafruitDisplay || !adafruitDisplay->isReady())
+        return;
+    concurrency::LockGuard guard(&nodaraFrameLock);
+    if (!nodaraFrameReady && nodaraCanvasValid)
+        return;
+    adafruitDisplay->writeImage(nodaraSnapshot, 0, 0, (int16_t)EINK_HEIGHT, (int16_t)EINK_WIDTH, false, false, false);
+    nodaraFrameReady = false;
+    nodaraCanvasValid = true;
+}
+
+void EInkDynamicDisplay::nodaraRecoverFault()
+{
+    if (!adafruitDisplay)
+        return;
+    if (!nodaraFaultLogged) {
+        LOG_WARN("E-Ink driver fault; re-init");
+        nodaraFaultLogged = true;
+    }
+    adafruitDisplay->init(0, true, 10, false);
+    nodaraForceFull = true;
+    nodaraFullPending = false;
+    nodaraCanvasValid = false;
+    {
+        concurrency::LockGuard guard(&nodaraFrameLock);
+        nodaraFrameReady = true; // rewrite the canvas from the last committed snapshot
+    }
+    if (adafruitDisplay->isReady())
+        nodaraFaultLogged = false;
+    else
+        LOG_ERROR("E-Ink init failed");
+}
+
+void EInkDynamicDisplay::nodaraTick()
+{
+    if (nodaraSleepPrep || nodaraSleeping) {
+        nodaraTickerStarted = false;
+        return;
+    }
+
+    const uint32_t tickStart = Time::stampMillis();
+
+    {
+        concurrency::LockGuard guard(&nodaraDriverLock);
+        if (!adafruitDisplay || !adafruitDisplay->isReady()) {
+            nodaraRecoverFault();
+        } else {
+            nodaraApplySnapshot();
+            if (adafruitDisplay->isReady()) {
+                if (nodaraForceFull) {
+                    if (!adafruitDisplay->isBusy()) {
+                        bool more = false;
+                        const auto st = adafruitDisplay->refreshStep(GxEPD2_SSD16XX::RefreshMode::FullOtp, false, &more);
+                        if (st == GxEPD2_SSD16XX::Status::Ok) {
+                            nodaraForceFull = false;
+                            nodaraFullPending = true;
+                        } else {
+                            LOG_WARN("E-Ink full refresh start failed (%d)", (int)st);
+                            nodaraRecoverFault();
+                        }
+                    }
+                } else if (nodaraFullPending) {
+                    if (!adafruitDisplay->isBusy())
+                        nodaraFullPending = false;
+                } else {
+                    bool more = false;
+                    const auto st = adafruitDisplay->refreshStep(GxEPD2_SSD16XX::RefreshMode::Partial, false, &more);
+                    if (st != GxEPD2_SSD16XX::Status::Ok) {
+                        LOG_WARN("E-Ink partial refresh failed (%d)", (int)st);
+                        nodaraRecoverFault();
+                    }
+                }
+            }
+        }
+    }
+
+    if (nodaraSleepPrep || nodaraSleeping) {
+        nodaraTickerStarted = false;
+        return;
+    }
+
+    const uint32_t elapsed = Time::stampMillis() - tickStart;
+    notifyLater(elapsed < kNodaraTickMs ? (kNodaraTickMs - elapsed) : 1, DUE_NODARA_TICK, true);
+}
+
+void EInkDynamicDisplay::nodaraFinishSleepFrame()
+{
+    concurrency::LockGuard guard(&nodaraDriverLock);
+
+    if (adafruitDisplay) {
+        if (!adafruitDisplay->isReady())
+            nodaraRecoverFault();
+        nodaraApplySnapshot();
+        if (adafruitDisplay->isReady()) {
+            const auto st = adafruitDisplay->drain(GxEPD2_SSD16XX::RefreshMode::FullOtp);
+            if (st != GxEPD2_SSD16XX::Status::Ok)
+                LOG_WARN("E-Ink sleep full refresh failed (%d)", (int)st);
+            adafruitDisplay->hibernate();
+        }
+    }
+
+    nodaraSleepPrep = false;
+    nodaraSleeping = true;
+    nodaraForceFull = false;
+    nodaraFullPending = false;
+    nodaraCanvasValid = false;
+    nodaraTickerStarted = false;
+}
+
+#else
 
 // Screen requests a BACKGROUND frame
 void EInkDynamicDisplay::display()
@@ -558,5 +784,7 @@ void EInkDynamicDisplay::awaitRefresh()
     asyncRefreshRunning = false;     // Unset the flag
 }
 #endif // HAS_EINK_ASYNCFULL
+
+#endif // NODARA
 
 #endif // USE_EINK_DYNAMICDISPLAY

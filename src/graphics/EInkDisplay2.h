@@ -81,6 +81,9 @@ class EInkDisplay : public OLEDDisplay
     // Allows runtime detection of multiple displays
     // Avoid this situation if possible!
     GxEPD2_Multi<GXEPD2_DRIVER_0, GXEPD2_DRIVER_1> *adafruitDisplay = NULL;
+#elif defined(NODARA)
+    // NODARA: direct SSD16xx driver (1bpp canvas + explicit refresh modes)
+    EINK_DISPLAY_MODEL *adafruitDisplay = NULL;
 #else
     // AdafruitGFX display object (for single display model) - instantiated in connect(), variant specific
     GxEPD2_BW<EINK_DISPLAY_MODEL, EINK_DISPLAY_MODEL::HEIGHT> *adafruitDisplay = NULL;
